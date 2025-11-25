@@ -20,6 +20,14 @@ enum PlayMode {
     Loop        // 循环播放
 };
 
+// 播放速度枚举
+enum PlaybackSpeed {
+    Speed0_5x = 50,   // 0.5倍速
+    Speed1_0x = 100,  // 正常速度
+    Speed1_5x = 150,  // 1.5倍速
+    Speed2_0x = 200   // 2倍速
+};
+
 class ThePlayer : public QMediaPlayer {
 
 Q_OBJECT
@@ -32,6 +40,10 @@ private:
     PlayMode currentMode = Normal; // 默认播放模式
     TheButtonInfo* currentVideo = nullptr; // 当前播放的视频
     bool isShuffleEnabled = true; // 是否启用随机切换按钮
+    std::vector<TheButtonInfo*> favorites; // 收藏的视频
+    std::vector<TheButtonInfo*> history; // 播放历史
+    int playbackSpeed = Speed1_0x; // 当前播放速度
+    int maxHistorySize = 20; // 历史记录最大数量
 
 public:
     ThePlayer() : QMediaPlayer(NULL) {
@@ -56,6 +68,36 @@ public:
     
     // 启用或禁用随机切换按钮功能
     void setShuffleEnabled(bool enabled);
+    
+    // 设置播放速度
+    void setPlaybackSpeed(int speed);
+    
+    // 获取当前播放速度
+    int getPlaybackSpeed() const { return playbackSpeed; }
+    
+    // 收藏或取消收藏当前视频
+    void toggleFavorite();
+    
+    // 检查视频是否已收藏
+    bool isFavorite(TheButtonInfo* info) const;
+    
+    // 播放收藏夹中的视频
+    void playFavorites(bool shuffle = false);
+    
+    // 查看视频信息
+    QString getVideoInfo(TheButtonInfo* info) const;
+    
+    // 添加到播放历史
+    void addToHistory(TheButtonInfo* info);
+    
+    // 清空播放历史
+    void clearHistory();
+    
+    // 获取播放历史
+    std::vector<TheButtonInfo*> getHistory() const { return history; }
+    
+    // 获取当前播放的视频
+    TheButtonInfo* getCurrentVideo() const { return currentVideo; }
 
 private slots:
 

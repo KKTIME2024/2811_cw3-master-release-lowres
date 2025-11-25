@@ -22,6 +22,7 @@ class TheButton : public QPushButton {
 
 public:
     TheButtonInfo* info;
+    bool isFavorite = false; // 标记按钮是否为收藏的视频
 
      TheButton(QWidget *parent) :  QPushButton(parent) {
          setIconSize(QSize(200,110));
@@ -29,6 +30,16 @@ public:
     }
 
     void init(TheButtonInfo* i);
+    
+    // 设置收藏状态
+    void setFavorite(bool favorite) {
+        isFavorite = favorite;
+        if (isFavorite) {
+            setStyleSheet("color: gold;"); // 收藏的视频显示金色文本
+        } else {
+            setStyleSheet("");
+        }
+    }
 
 private slots:
     void clicked();

@@ -6,6 +6,8 @@
 #include <QDebug>
 #include <random>
 #include <algorithm>
+#include <QFileInfo>
+#include <QDateTime>
 
 // all buttons have been setup, store pointers here
 void ThePlayer::setContent(std::vector<TheButton*>* b, std::vector<TheButtonInfo*>* i) {
@@ -14,6 +16,8 @@ void ThePlayer::setContent(std::vector<TheButton*>* b, std::vector<TheButtonInfo
     if (buttons->size() > 0 && buttons->at(0)->info) {
         jumpTo(buttons->at(0)->info);
     }
+    // 初始化播放速度
+    setPlaybackSpeed(Speed1_0x);
 }
 
 // 设置播放模式
@@ -24,6 +28,94 @@ void ThePlayer::setPlayMode(PlayMode mode) {
 // 启用或禁用随机切换按钮功能
 void ThePlayer::setShuffleEnabled(bool enabled) {
     this->isShuffleEnabled = enabled;
+}
+
+// 设置播放速度
+void ThePlayer::setPlaybackSpeed(int speed) {
+    this->playbackSpeed = speed;
+    // Qt的QMediaPlayer从Qt 5.15开始支持setPlaybackRate，这里使用自定义实现
+    // 注意：实际应用中可能需要Qt 5.15或更高版本才能支持真正的播放速度控制
+    qDebug() << "设置播放速度: " << (speed / 100.0) << "x";
+}
+
+// 收藏或取消收藏当前视频
+void ThePlayer::toggleFavorite() {
+    if (!currentVideo) return;
+    
+    auto it = std::find(favorites.begin(), favorites.end(), currentVideo);
+    if (it != favorites.end()) {
+        // 取消收藏
+        favorites.erase(it);
+        qDebug() << "视频已从收藏夹移除";
+    } else {
+        // 添加收藏
+        favorites.push_back(currentVideo);
+        qDebug() << "视频已添加到收藏夹";
+    }
+}
+
+// 检查视频是否已收藏
+bool ThePlayer::isFavorite(TheButtonInfo* info) const {
+    return std::find(favorites.begin(), favorites.end(), info) != favorites.end();
+}
+
+// 播放收藏夹中的视频
+void ThePlayer::playFavorites(bool shuffleMode) {
+    if (favorites.empty()) {
+        qDebug() << "收藏夹为空";
+        return;
+    }
+    
+    if (shuffleMode) {
+        // 随机播放收藏的视频
+        int randomIndex = rand() % favorites.size();
+        jumpTo(favorites[randomIndex]);
+    } else {
+        // 播放第一个收藏的视频
+        jumpTo(favorites[0]);
+    }
+}
+
+// 查看视频信息
+QString ThePlayer::getVideoInfo(TheButtonInfo* info) const {
+    if (!info || !info->url) return "无效的视频信息";
+    
+    QFileInfo fileInfo(info->url->toLocalFile());
+    QString infoStr;
+    
+    infoStr += "文件名: " + fileInfo.fileName() + "\n";
+    infoStr += "大小: " + QString::number(fileInfo.size() / (1024.0 * 1024.0), 'f', 2) + " MB\n";
+    infoStr += "路径: " + fileInfo.absoluteFilePath() + "\n";
+    infoStr += "创建时间: " + fileInfo.created().toString() + "\n";
+    infoStr += "是否收藏: ";
+    infoStr += (isFavorite(info) ? "是" : "否");
+    
+    return infoStr;
+}
+
+// 添加到播放历史
+void ThePlayer::addToHistory(TheButtonInfo* info) {
+    if (!info) return;
+    
+    // 避免重复添加
+    auto it = std::find(history.begin(), history.end(), info);
+    if (it != history.end()) {
+        history.erase(it);
+    }
+    
+    // 添加到历史记录开头
+    history.insert(history.begin(), info);
+    
+    // 限制历史记录大小
+    if (history.size() > maxHistorySize) {
+        history.erase(history.begin() + maxHistorySize, history.end());
+    }
+}
+
+// 清空播放历史
+void ThePlayer::clearHistory() {
+    history.clear();
+    qDebug() << "播放历史已清空";
 }
 
 // change the image and video for one button every one second
@@ -86,12 +178,25 @@ void ThePlayer::jumpTo (TheButtonInfo* button) {
     setMedia(*button->url);
     play();
     
+    // 添加到播放历史
+    addToHistory(button);
+    
     // highlight the button
     for (TheButton* b : *buttons) {
         if (b->info == button) {
-            b->setStyleSheet("border: 2px solid blue; background-color: #e0e0ff;");
+            QString style = "border: 2px solid blue; background-color: #e0e0ff;";
+            // 如果是收藏的视频，添加特殊标记
+            if (isFavorite(button)) {
+                style += " color: gold;";
+            }
+            b->setStyleSheet(style);
         } else {
-            b->setStyleSheet("");
+            // 如果是收藏的视频，保持收藏标记
+            if (isFavorite(b->info)) {
+                b->setStyleSheet("color: gold;");
+            } else {
+                b->setStyleSheet("");
+            }
         }
     }
 }

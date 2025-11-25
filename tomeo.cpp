@@ -229,6 +229,79 @@ int main(int argc, char *argv[]) {
         modeButton->setText(modeText);
     });
     
+    // 播放速度控制按钮
+    QPushButton *speedButton = new QPushButton("速度: 1.0x");
+    QObject::connect(speedButton, &QPushButton::clicked, [player, speedButton]() {
+        int currentSpeed = player->getPlaybackSpeed();
+        int nextSpeed;
+        QString speedText;
+        
+        switch (currentSpeed) {
+            case Speed1_0x:
+                nextSpeed = Speed1_5x;
+                speedText = "速度: 1.5x";
+                break;
+            case Speed1_5x:
+                nextSpeed = Speed2_0x;
+                speedText = "速度: 2.0x";
+                break;
+            case Speed2_0x:
+                nextSpeed = Speed0_5x;
+                speedText = "速度: 0.5x";
+                break;
+            case Speed0_5x:
+                nextSpeed = Speed1_0x;
+                speedText = "速度: 1.0x";
+                break;
+            default:
+                nextSpeed = Speed1_0x;
+                speedText = "速度: 1.0x";
+                break;
+        }
+        
+        player->setPlaybackSpeed(nextSpeed);
+        speedButton->setText(speedText);
+    });
+    
+    // 收藏按钮
+    QPushButton *favoriteButton = new QPushButton("收藏");
+    favoriteButton->setIcon(QApplication::style()->standardIcon(QStyle::SP_MediaSeekForward)); // 使用一个星形或收藏图标
+    QObject::connect(favoriteButton, &QPushButton::clicked, [player, favoriteButton]() {
+        player->toggleFavorite();
+        // 更新按钮状态
+        if (player->getCurrentVideo()) {
+            if (player->isFavorite(player->getCurrentVideo())) {
+                favoriteButton->setText("取消收藏");
+                favoriteButton->setStyleSheet("color: gold;");
+            } else {
+                favoriteButton->setText("收藏");
+                favoriteButton->setStyleSheet("");
+            }
+        }
+    });
+    
+    // 查看视频信息按钮
+    QPushButton *infoButton = new QPushButton("信息");
+    infoButton->setIcon(QApplication::style()->standardIcon(QStyle::SP_MessageBoxInformation));
+    QObject::connect(infoButton, &QPushButton::clicked, [player]() {
+        if (player->getCurrentVideo()) {
+            QString info = player->getVideoInfo(player->getCurrentVideo());
+            QMessageBox::information(nullptr, "视频信息", info);
+        }
+    });
+    
+    // 播放收藏夹按钮
+    QPushButton *favoritesButton = new QPushButton("收藏夹");
+    QObject::connect(favoritesButton, &QPushButton::clicked, [player]() {
+        player->playFavorites(false); // 顺序播放收藏的视频
+    });
+    
+    // 随机播放收藏夹按钮
+    QPushButton *shuffleFavoritesButton = new QPushButton("随机收藏");
+    QObject::connect(shuffleFavoritesButton, &QPushButton::clicked, [player]() {
+        player->playFavorites(true); // 随机播放收藏的视频
+    });
+    
     // 音量控制滑块
     QLabel *volumeLabel = new QLabel("音量:");
     QSlider *volumeSlider = new QSlider(Qt::Horizontal);
@@ -266,6 +339,11 @@ int main(int argc, char *argv[]) {
     buttonLayout->addWidget(playButton);
     buttonLayout->addWidget(nextButton);
     buttonLayout->addWidget(modeButton);
+    buttonLayout->addWidget(speedButton);
+    buttonLayout->addWidget(favoriteButton);
+    buttonLayout->addWidget(infoButton);
+    buttonLayout->addWidget(favoritesButton);
+    buttonLayout->addWidget(shuffleFavoritesButton);
     buttonLayout->addWidget(volumeLabel);
     buttonLayout->addWidget(volumeSlider);
     buttonLayout->addWidget(muteButton);
