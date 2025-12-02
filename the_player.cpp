@@ -68,7 +68,7 @@ QString ThePlayer::getVideoInfo(TheButtonInfo* info) const {
     infoStr += "Filename: " + fileInfo.fileName() + "\n";
     infoStr += "Size: " + QString::number(fileInfo.size() / (1024.0 * 1024.0), 'f', 2) + " MB\n";
     infoStr += "Path: " + fileInfo.absoluteFilePath() + "\n";
-    infoStr += "Created: " + fileInfo.created().toString() + "\n";
+    infoStr += "Created: " + fileInfo.birthTime().toString() + "\n";
     infoStr += "Favorite: ";
     infoStr += (isFavorite(info) ? "Yes" : "No");
     
@@ -85,7 +85,7 @@ void ThePlayer::addToHistory(TheButtonInfo* info) {
     
     history.insert(history.begin(), info);
     
-    if (history.size() > maxHistorySize) {
+    if (history.size() > static_cast<size_t>(maxHistorySize)) {
         history.erase(history.begin() + maxHistorySize, history.end());
     }
 }

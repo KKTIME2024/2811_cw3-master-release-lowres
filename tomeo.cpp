@@ -32,10 +32,9 @@ std::vector<TheButtonInfo> getInfoIn(std::string loc) {
 
         QString f = it.next();
 
-            if (f.contains("."))
-
+        if (f.contains(".")) {
 #if defined(_WIN32)
-            if (f.contains(".wmv"))  {
+            if (f.contains(".wmv") || f.contains(".mp4") || f.contains(".MOV"))  {
 #else
             if (f.contains(".mp4") || f.contains("MOV"))  {
 #endif
@@ -50,10 +49,11 @@ std::vector<TheButtonInfo> getInfoIn(std::string loc) {
                         out.push_back(TheButtonInfo(url, ico));
                     }
                     else
-                        qDebug() << "warning: skipping video because I couldn't process thumbnail " << thumb << endl;
+                        qDebug() << "warning: skipping video because I couldn't process thumbnail " << thumb << Qt::endl;
             }
             else
-                qDebug() << "warning: skipping video because I couldn't find thumbnail " << thumb << endl;
+                qDebug() << "warning: skipping video because I couldn't find thumbnail " << thumb << Qt::endl;
+            }
         }
     }
 
@@ -62,7 +62,7 @@ std::vector<TheButtonInfo> getInfoIn(std::string loc) {
 
 int main(int argc, char *argv[]) {
 
-    qDebug() << "Qt version: " << QT_VERSION_STR << endl;
+    qDebug() << "Qt version: " << QT_VERSION_STR << Qt::endl;
 
     QApplication app(argc, argv);
 
