@@ -1,0 +1,9 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/">
+    <file>images/bp.jpg</file>
+    <file>images/cherry-blossom.png</file>
+    <file>images/icon.gif</file>
+    <file>images/app.ico</file>
+    <file>images/sample_other.jpg</file>
+</qresource>
+</RCC>

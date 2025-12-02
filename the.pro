@@ -15,11 +15,13 @@ msvc {
 SOURCES += \
         the_button.cpp \
         the_player.cpp \
-        tomeo.cpp
+        tomeo.cpp \
+        camerawidget.cpp
 
 HEADERS += \
     the_button.h \
-    the_player.h
+    the_player.h \
+    camerawidget.h
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

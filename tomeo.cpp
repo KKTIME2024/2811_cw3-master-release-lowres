@@ -10,6 +10,7 @@
 #include <QtWidgets/QSlider>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QGroupBox>
+#include <QtWidgets/QStackedWidget>
 #include <QtCore/QFileInfo>
 #include <QtWidgets/QFileIconProvider>
 #include <QDesktopServices>
@@ -21,6 +22,7 @@
 #include <QTimer>
 #include "the_player.h"
 #include "the_button.h"
+#include "camerawidget.h"
 
 std::vector<TheButtonInfo> getInfoIn(std::string loc) {
 
@@ -83,6 +85,7 @@ int main(int argc, char *argv[]) {
         exit(-1);
     }
 
+    // 创建视频播放相关组件
     QVideoWidget *videoWidget = new QVideoWidget;
 
     ThePlayer *player = new ThePlayer;
@@ -107,9 +110,17 @@ int main(int argc, char *argv[]) {
     }
     player->setContent(&buttons, videoInfos);
     
-    QWidget *controlWidget = new QWidget();
-    QVBoxLayout *controlMainLayout = new QVBoxLayout();
-    controlWidget->setLayout(controlMainLayout);
+    // 创建相机相关组件
+    CameraWidget *cameraWidget = new CameraWidget();
+    
+    // 创建模式切换按钮
+    QPushButton *modeToggleButton = new QPushButton("Switch to Camera Mode");
+    bool isCameraMode = false;
+    
+    // 创建视频控制界面
+    QWidget *videoControlWidget = new QWidget();
+    QVBoxLayout *videoControlLayout = new QVBoxLayout();
+    videoControlWidget->setLayout(videoControlLayout);
     
     QHBoxLayout *progressLayout = new QHBoxLayout();
     QLabel *currentTimeLabel = new QLabel("00:00");
@@ -137,7 +148,7 @@ int main(int argc, char *argv[]) {
     
     QObject::connect(progressSlider, &QSlider::sliderMoved, player, &QMediaPlayer::setPosition);
     
-    QHBoxLayout *buttonLayout = new QHBoxLayout();
+    QHBoxLayout *videoButtonLayout = new QHBoxLayout();
     
     QPushButton *previousButton = new QPushButton();
     previousButton->setIcon(QApplication::style()->standardIcon(QStyle::SP_MediaSkipBackward));
@@ -168,8 +179,8 @@ int main(int argc, char *argv[]) {
         }
     });
     
-    QPushButton *modeButton = new QPushButton("Play Mode: Normal");
-    QObject::connect(modeButton, &QPushButton::clicked, [player, modeButton]() {
+    QPushButton *playModeButton = new QPushButton("Play Mode: Normal");
+    QObject::connect(playModeButton, &QPushButton::clicked, [player, playModeButton]() {
         PlayMode currentMode = player->getPlayMode();
         PlayMode nextMode;
         QString modeText;
@@ -190,7 +201,7 @@ int main(int argc, char *argv[]) {
         }
         
         player->setPlayMode(nextMode);
-        modeButton->setText(modeText);
+        playModeButton->setText(modeText);
     });
     
     QPushButton *speedButton = new QPushButton("Speed: 1.0x");
@@ -281,43 +292,109 @@ int main(int argc, char *argv[]) {
     
     QPushButton *fullScreenButton = new QPushButton();
     fullScreenButton->setIcon(QApplication::style()->standardIcon(QStyle::SP_TitleBarMaxButton));
-    QObject::connect(fullScreenButton, &QPushButton::clicked, [videoWidget]() {
-        if (videoWidget->isFullScreen()) {
-            videoWidget->showNormal();
+    QObject::connect(fullScreenButton, &QPushButton::clicked, [videoWidget, cameraWidget, isCameraMode]() {
+        if (!isCameraMode) {
+            if (videoWidget->isFullScreen()) {
+                videoWidget->showNormal();
+            } else {
+                videoWidget->showFullScreen();
+            }
         } else {
-            videoWidget->showFullScreen();
+            if (cameraWidget->isFullScreen()) {
+                cameraWidget->showNormal();
+            } else {
+                cameraWidget->showFullScreen();
+            }
         }
     });
     
-    buttonLayout->addWidget(previousButton);
-    buttonLayout->addWidget(playButton);
-    buttonLayout->addWidget(nextButton);
-    buttonLayout->addWidget(modeButton);
-    buttonLayout->addWidget(speedButton);
-    buttonLayout->addWidget(favoriteButton);
-    buttonLayout->addWidget(infoButton);
-    buttonLayout->addWidget(favoritesButton);
-    buttonLayout->addWidget(shuffleFavoritesButton);
-    buttonLayout->addWidget(volumeLabel);
-    buttonLayout->addWidget(volumeSlider);
-    buttonLayout->addWidget(muteButton);
-    buttonLayout->addWidget(fullScreenButton);
+    videoButtonLayout->addWidget(previousButton);
+    videoButtonLayout->addWidget(playButton);
+    videoButtonLayout->addWidget(nextButton);
+    videoButtonLayout->addWidget(playModeButton);
+    videoButtonLayout->addWidget(speedButton);
+    videoButtonLayout->addWidget(favoriteButton);
+    videoButtonLayout->addWidget(infoButton);
+    videoButtonLayout->addWidget(favoritesButton);
+    videoButtonLayout->addWidget(shuffleFavoritesButton);
+    videoButtonLayout->addWidget(volumeLabel);
+    videoButtonLayout->addWidget(volumeSlider);
+    videoButtonLayout->addWidget(muteButton);
+    videoButtonLayout->addWidget(fullScreenButton);
     
-    controlMainLayout->addLayout(progressLayout);
-    controlMainLayout->addLayout(buttonLayout);
-
+    videoControlLayout->addLayout(progressLayout);
+    videoControlLayout->addLayout(videoButtonLayout);
+    
+    // 创建相机控制界面
+    QWidget *cameraControlWidget = new QWidget();
+    QHBoxLayout *cameraControlLayout = new QHBoxLayout();
+    cameraControlWidget->setLayout(cameraControlLayout);
+    
+    QPushButton *capturePhotoButton = new QPushButton("Capture Photo");
+    QPushButton *recordVideoButton = new QPushButton("Start Recording");
+    
+    QObject::connect(capturePhotoButton, &QPushButton::clicked, cameraWidget, &CameraWidget::capturePhoto);
+    
+    QObject::connect(recordVideoButton, &QPushButton::clicked, [cameraWidget, recordVideoButton]() {
+        if (cameraWidget->isRecording()) {
+            cameraWidget->stopRecording();
+            recordVideoButton->setText("Start Recording");
+        } else {
+            cameraWidget->startRecording();
+            recordVideoButton->setText("Stop Recording");
+        }
+    });
+    
+    QPushButton *toggleCameraButton = new QPushButton("Toggle Camera");
+    QObject::connect(toggleCameraButton, &QPushButton::clicked, cameraWidget, &CameraWidget::toggleCamera);
+    
+    cameraControlLayout->addWidget(capturePhotoButton);
+    cameraControlLayout->addWidget(recordVideoButton);
+    cameraControlLayout->addWidget(toggleCameraButton);
+    
+    // 创建主窗口布局
     QWidget window;
-    QVBoxLayout *top = new QVBoxLayout();
-    window.setLayout(top);
+    QVBoxLayout *mainLayout = new QVBoxLayout();
+    window.setLayout(mainLayout);
     window.setWindowTitle("tomeo");
     window.setMinimumSize(800, 680);
-
-    top->addWidget(videoWidget);
-    top->addWidget(controlWidget);
-    top->addWidget(buttonWidget);
-    top->setStretch(0, 3);
-    top->setStretch(1, 1);
-    top->setStretch(2, 1);
+    
+    // 创建视频/相机显示区域
+    QStackedWidget *displayStack = new QStackedWidget();
+    displayStack->addWidget(videoWidget);
+    displayStack->addWidget(cameraWidget);
+    
+    // 创建控制区域
+    QStackedWidget *controlStack = new QStackedWidget();
+    controlStack->addWidget(videoControlWidget);
+    controlStack->addWidget(cameraControlWidget);
+    
+    // 连接模式切换信号
+    QObject::connect(modeToggleButton, &QPushButton::clicked, [&isCameraMode, modeToggleButton, displayStack, controlStack, buttonWidget]() {
+        isCameraMode = !isCameraMode;
+        if (isCameraMode) {
+            modeToggleButton->setText("Switch to Video Mode");
+            displayStack->setCurrentIndex(1); // 切换到相机
+            controlStack->setCurrentIndex(1); // 切换到相机控制
+            buttonWidget->hide(); // 隐藏视频按钮
+        } else {
+            modeToggleButton->setText("Switch to Camera Mode");
+            displayStack->setCurrentIndex(0); // 切换到视频
+            controlStack->setCurrentIndex(0); // 切换到视频控制
+            buttonWidget->show(); // 显示视频按钮
+        }
+    });
+    
+    // 添加组件到主布局
+    mainLayout->addWidget(modeToggleButton);
+    mainLayout->addWidget(displayStack);
+    mainLayout->addWidget(controlStack);
+    mainLayout->addWidget(buttonWidget);
+    
+    // 设置布局拉伸因子
+    mainLayout->setStretch(1, 3);
+    mainLayout->setStretch(2, 1);
+    mainLayout->setStretch(3, 1);
     
     window.show();
 
